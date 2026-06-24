@@ -1,129 +1,256 @@
+```html
 <!doctype html>
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>UTM Converter - Lat Long & DMS</title>
+
+    <title>UTM Converter</title>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
 
     <style>
-      body {
-        font-family: Arial, sans-serif;
-        margin: 20px;
+      * {
+        box-sizing: border-box;
       }
 
-      h2 {
-        margin-bottom: 20px;
+      body {
+        margin: 0;
+        padding: 15px;
+        font-family: Arial, Helvetica, sans-serif;
+        background: #f5f7fa;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: auto;
+      }
+
+      h1 {
+        margin: 0 0 15px;
+        font-size: 24px;
       }
 
       .card {
-        border: 1px solid #ddd;
+        background: #fff;
+        border-radius: 10px;
         padding: 15px;
-        border-radius: 8px;
-        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        margin-bottom: 15px;
+      }
+
+      .form-group {
+        margin-bottom: 15px;
       }
 
       label {
+        display: block;
+        margin-bottom: 5px;
         font-weight: bold;
       }
 
-      input,
       select,
-      button {
-        padding: 8px 12px;
+      input[type="file"] {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+      }
+
+      .btn {
+        border: none;
+        border-radius: 6px;
+        padding: 10px 15px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      .btn-download {
+        background: #0d6efd;
+        color: white;
+      }
+
+      .btn-download:hover {
+        background: #0b5ed7;
+      }
+
+      .btn-maps {
+        background: #198754;
+        color: white;
+        text-decoration: none;
+        padding: 6px 10px;
+        border-radius: 4px;
+        display: inline-block;
+      }
+
+      .btn-maps:hover {
+        background: #157347;
+      }
+
+      .info {
+        color: #666;
         margin-top: 10px;
       }
 
-      button {
-        cursor: pointer;
+      .stats {
+        margin-top: 10px;
+        font-weight: bold;
+      }
+
+      .table-wrapper {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+      }
+
+      .table-scroll {
+        overflow: auto;
+        max-height: 75vh;
       }
 
       table {
         width: 100%;
         border-collapse: collapse;
-        margin-top: 20px;
+        white-space: nowrap;
+      }
+
+      thead th {
+        position: sticky;
+        top: 0;
+        background: #0d6efd;
+        color: white;
+        z-index: 2;
+      }
+
+      th,
+      td {
+        padding: 10px;
+        border: 1px solid #ddd;
         font-size: 13px;
       }
 
-      table th,
-      table td {
-        border: 1px solid #ddd;
-        padding: 8px;
-        text-align: left;
+      tr:nth-child(even) {
+        background: #fafafa;
       }
 
-      table th {
-        background: #f5f5f5;
-      }
-
-      .table-container {
-        overflow-x: auto;
-      }
-
-      .info {
+      .loading {
+        display: none;
         margin-top: 10px;
-        color: #666;
+        color: #0d6efd;
+        font-weight: bold;
       }
 
-      .btn-maps {
-        background: #28a745;
-        color: #fff;
-        padding: 5px 10px;
-        border-radius: 4px;
-        text-decoration: none;
-        display: inline-block;
+      @media (max-width: 768px) {
+        body {
+          padding: 10px;
+        }
+
+        h1 {
+          font-size: 20px;
+        }
+
+        .btn {
+          width: 100%;
+          margin-top: 10px;
+        }
+
+        th,
+        td {
+          font-size: 12px;
+          padding: 8px;
+        }
+
+        .btn-maps {
+          padding: 5px 8px;
+          font-size: 12px;
+        }
       }
 
-      .btn-maps:hover {
-        background: #218838;
+      .button-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .btn-reset {
+        background: #dc3545;
+        color: white;
+      }
+
+      .btn-reset:hover {
+        background: #bb2d3b;
+      }
+
+      @media (max-width: 768px) {
+        .button-group {
+          flex-direction: column;
+        }
+
+        .button-group .btn {
+          width: 100%;
+        }
       }
     </style>
   </head>
   <body>
-    <h2>Konversi UTM ke Latitude Longitude & DMS</h2>
+    <div class="container">
+      <h1>📍 UTM Converter</h1>
 
-    <div class="card">
-      <label>Zona UTM :</label>
+      <div class="card">
+        <div class="form-group">
+          <label>Zona UTM</label>
+          <select id="zone">
+            <option value="48">48S</option>
+            <option value="49" selected>49S</option>
+            <option value="50">50S</option>
+          </select>
+        </div>
 
-      <select id="zone">
-        <option value="48">48S</option>
-        <option value="49" selected>49S</option>
-        <option value="50">50S</option>
-      </select>
+        <div class="form-group">
+          <label>Upload Excel</label>
+          <input type="file" id="excelFile" accept=".xlsx,.xls" />
+        </div>
 
-      <br />
+        <div class="button-group">
+          <button class="btn btn-download" onclick="downloadExcel()">⬇ Download Hasil Excel</button>
 
-      <input type="file" id="excelFile" accept=".xlsx,.xls" />
+          <button class="btn btn-reset" onclick="resetData()">🔄 Reset</button>
+        </div>
 
-      <button onclick="downloadExcel()">Download Hasil Excel</button>
+        <div class="loading" id="loading">Memproses data...</div>
 
-      <div class="info">
-        Format Excel :
-        <b>No | Kode | X | Y | Z</b>
+        <div class="stats">Jumlah Data : <span id="jumlahData">0</span></div>
+
+        <div class="info">
+          Format Excel :
+          <b>No | Kode | X | Y | Z</b>
+        </div>
       </div>
-    </div>
 
-    <div class="table-container">
-      <table id="resultTable">
-        <thead>
-          <tr>
-            <th>No</th>
-            <th>Kode</th>
-            <th>X</th>
-            <th>Y</th>
-            <th>Z</th>
-            <th>Latitude</th>
-            <th>Longitude</th>
-            <th>Latitude DMS</th>
-            <th>Longitude DMS</th>
-            <th>Maps</th>
-          </tr>
-        </thead>
+      <div class="table-wrapper">
+        <div class="table-scroll">
+          <table id="resultTable">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Kode</th>
+                <th>X</th>
+                <th>Y</th>
+                <th>Z</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+                <th>Latitude DMS</th>
+                <th>Longitude DMS</th>
+                <th>Maps</th>
+              </tr>
+            </thead>
 
-        <tbody></tbody>
-      </table>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <script>
@@ -154,16 +281,14 @@
       document.getElementById("excelFile").addEventListener("change", function (e) {
         const file = e.target.files[0];
 
-        if (!file) {
-          return;
-        }
+        if (!file) return;
+
+        document.getElementById("loading").style.display = "block";
 
         const reader = new FileReader();
 
         reader.onload = function (event) {
-          const workbook = XLSX.read(event.target.result, {
-            type: "binary",
-          });
+          const workbook = XLSX.read(event.target.result, { type: "binary" });
 
           const sheetName = workbook.SheetNames[0];
 
@@ -172,6 +297,8 @@
           const data = XLSX.utils.sheet_to_json(worksheet);
 
           prosesData(data);
+
+          document.getElementById("loading").style.display = "none";
         };
 
         reader.readAsBinaryString(file);
@@ -188,14 +315,16 @@
 
         const utmProj = `+proj=utm +zone=${zone} +south +datum=WGS84 +units=m +no_defs`;
 
-        data.forEach(function (row) {
+        let total = 0;
+
+        data.forEach((row) => {
           const no = row.No ?? row.no ?? "";
 
           const kode = row.Kode ?? row.kode ?? "";
 
-          const x = parseFloat(row.X ?? row.x);
+          const x = parseFloat(row.X ?? row.x ?? row.Easting ?? row.easting);
 
-          const y = parseFloat(row.Y ?? row.y);
+          const y = parseFloat(row.Y ?? row.y ?? row.Northing ?? row.northing);
 
           const z = row.Z ?? row.z ?? "";
 
@@ -221,38 +350,38 @@
               X: x,
               Y: y,
               Z: z,
-
               Latitude: latitude.toFixed(8),
-
               Longitude: longitude.toFixed(8),
-
               Latitude_DMS: latitudeDMS,
-
               Longitude_DMS: longitudeDMS,
             });
 
+            total++;
+
             tbody.innerHTML += `
-                <tr>
-                    <td>${no}</td>
-                    <td>${kode}</td>
-                    <td>${x}</td>
-                    <td>${y}</td>
-                    <td>${z}</td>
-                    <td>${latitude.toFixed(8)}</td>
-                    <td>${longitude.toFixed(8)}</td>
-                    <td>${latitudeDMS}</td>
-                    <td>${longitudeDMS}</td>
-                    <td>
-                        <a href="${mapsUrl}" target="_blank" class="btn-maps">
-                            📍 Maps
-                        </a>
-                    </td>
-                </tr>
+            <tr>
+                <td>${no}</td>
+                <td>${kode}</td>
+                <td>${x}</td>
+                <td>${y}</td>
+                <td>${z}</td>
+                <td>${latitude.toFixed(8)}</td>
+                <td>${longitude.toFixed(8)}</td>
+                <td>${latitudeDMS}</td>
+                <td>${longitudeDMS}</td>
+                <td>
+                    <a href="${mapsUrl}" target="_blank" class="btn-maps">
+                        Maps
+                    </a>
+                </td>
+            </tr>
             `;
-          } catch (error) {
-            console.error(error);
+          } catch (err) {
+            console.log(err);
           }
         });
+
+        document.getElementById("jumlahData").innerText = total;
       }
 
       function downloadExcel() {
@@ -270,6 +399,25 @@
 
         XLSX.writeFile(workbook, "hasil_konversi_utm.xlsx");
       }
+
+      function resetData() {
+        if (!confirm("Reset semua data?")) {
+          return;
+        }
+
+        hasilData = [];
+
+        document.getElementById("excelFile").value = "";
+
+        document.getElementById("zone").value = "49";
+
+        document.querySelector("#resultTable tbody").innerHTML = "";
+
+        document.getElementById("jumlahData").innerText = "0";
+
+        document.getElementById("loading").style.display = "none";
+      }
     </script>
   </body>
 </html>
+```
