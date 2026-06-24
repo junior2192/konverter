@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UTM Converter - Lat Long & DMS</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+
+      h2 {
+        margin-bottom: 20px;
+      }
+
+      .card {
+        border: 1px solid #ddd;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+
+      label {
+        font-weight: bold;
+      }
+
+      input,
+      select,
+      button {
+        padding: 8px 12px;
+        margin-top: 10px;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        font-size: 13px;
+      }
+
+      table th,
+      table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+
+      table th {
+        background: #f5f5f5;
+      }
+
+      .table-container {
+        overflow-x: auto;
+      }
+
+      .info {
+        margin-top: 10px;
+        color: #666;
+      }
+
+      .btn-maps {
+        background: #28a745;
+        color: #fff;
+        padding: 5px 10px;
+        border-radius: 4px;
+        text-decoration: none;
+        display: inline-block;
+      }
+
+      .btn-maps:hover {
+        background: #218838;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Konversi UTM ke Latitude Longitude & DMS</h2>
+
+    <div class="card">
+      <label>Zona UTM :</label>
+
+      <select id="zone">
+        <option value="48">48S</option>
+        <option value="49" selected>49S</option>
+        <option value="50">50S</option>
+      </select>
+
+      <br />
+
+      <input type="file" id="excelFile" accept=".xlsx,.xls" />
+
+      <button onclick="downloadExcel()">Download Hasil Excel</button>
+
+      <div class="info">
+        Format Excel :
+        <b>No | Kode | X | Y | Z</b>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table id="resultTable">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Kode</th>
+            <th>X</th>
+            <th>Y</th>
+            <th>Z</th>
+            <th>Latitude</th>
+            <th>Longitude</th>
+            <th>Latitude DMS</th>
+            <th>Longitude DMS</th>
+            <th>Maps</th>
+          </tr>
+        </thead>
+
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <script>
+      let hasilData = [];
+
+      function decimalToDMS(decimal, type = "lat") {
+        const abs = Math.abs(decimal);
+
+        const degree = Math.floor(abs);
+
+        const minuteFloat = (abs - degree) * 60;
+
+        const minute = Math.floor(minuteFloat);
+
+        const second = ((minuteFloat - minute) * 60).toFixed(2);
+
+        let direction = "";
+
+        if (type === "lat") {
+          direction = decimal >= 0 ? "N" : "S";
+        } else {
+          direction = decimal >= 0 ? "E" : "W";
+        }
+
+        return `${degree}° ${minute}' ${second}" ${direction}`;
+      }
+
+      document.getElementById("excelFile").addEventListener("change", function (e) {
+        const file = e.target.files[0];
+
+        if (!file) {
+          return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+          const workbook = XLSX.read(event.target.result, {
+            type: "binary",
+          });
+
+          const sheetName = workbook.SheetNames[0];
+
+          const worksheet = workbook.Sheets[sheetName];
+
+          const data = XLSX.utils.sheet_to_json(worksheet);
+
+          prosesData(data);
+        };
+
+        reader.readAsBinaryString(file);
+      });
+
+      function prosesData(data) {
+        hasilData = [];
+
+        const tbody = document.querySelector("#resultTable tbody");
+
+        tbody.innerHTML = "";
+
+        const zone = document.getElementById("zone").value;
+
+        const utmProj = `+proj=utm +zone=${zone} +south +datum=WGS84 +units=m +no_defs`;
+
+        data.forEach(function (row) {
+          const no = row.No ?? row.no ?? "";
+
+          const kode = row.Kode ?? row.kode ?? "";
+
+          const x = parseFloat(row.X ?? row.x);
+
+          const y = parseFloat(row.Y ?? row.y);
+
+          const z = row.Z ?? row.z ?? "";
+
+          if (isNaN(x) || isNaN(y)) {
+            return;
+          }
+
+          try {
+            const result = proj4(utmProj, "WGS84", [x, y]);
+
+            const longitude = result[0];
+            const latitude = result[1];
+
+            const latitudeDMS = decimalToDMS(latitude, "lat");
+
+            const longitudeDMS = decimalToDMS(longitude, "lon");
+
+            const mapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
+
+            hasilData.push({
+              No: no,
+              Kode: kode,
+              X: x,
+              Y: y,
+              Z: z,
+
+              Latitude: latitude.toFixed(8),
+
+              Longitude: longitude.toFixed(8),
+
+              Latitude_DMS: latitudeDMS,
+
+              Longitude_DMS: longitudeDMS,
+            });
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>${no}</td>
+                    <td>${kode}</td>
+                    <td>${x}</td>
+                    <td>${y}</td>
+                    <td>${z}</td>
+                    <td>${latitude.toFixed(8)}</td>
+                    <td>${longitude.toFixed(8)}</td>
+                    <td>${latitudeDMS}</td>
+                    <td>${longitudeDMS}</td>
+                    <td>
+                        <a href="${mapsUrl}" target="_blank" class="btn-maps">
+                            📍 Maps
+                        </a>
+                    </td>
+                </tr>
+            `;
+          } catch (error) {
+            console.error(error);
+          }
+        });
+      }
+
+      function downloadExcel() {
+        if (hasilData.length === 0) {
+          alert("Belum ada data");
+
+          return;
+        }
+
+        const worksheet = XLSX.utils.json_to_sheet(hasilData);
+
+        const workbook = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Hasil");
+
+        XLSX.writeFile(workbook, "hasil_konversi_utm.xlsx");
+      }
+    </script>
+  </body>
+</html>
