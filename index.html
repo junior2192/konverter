@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>UTM Converter</title>
+    <title>UTM Converter Dynamic</title>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
@@ -18,7 +18,7 @@
       body {
         margin: 0;
         padding: 15px;
-        font-family: Arial, Helvetica, sans-serif;
+        font-family: Arial, sans-serif;
         background: #f5f7fa;
       }
 
@@ -27,17 +27,16 @@
         margin: auto;
       }
 
-      h1 {
-        margin: 0 0 15px;
-        font-size: 24px;
-      }
-
       .card {
         background: #fff;
-        border-radius: 10px;
         padding: 15px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        border-radius: 10px;
         margin-bottom: 15px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      }
+
+      h1 {
+        margin-top: 0;
       }
 
       .form-group {
@@ -50,8 +49,8 @@
         font-weight: bold;
       }
 
-      select,
-      input[type="file"] {
+      input,
+      select {
         width: 100%;
         padding: 10px;
         border: 1px solid #ccc;
@@ -63,109 +62,29 @@
         border-radius: 6px;
         padding: 10px 15px;
         cursor: pointer;
+        color: white;
         font-weight: bold;
       }
 
-      .btn-download {
+      .btn-primary {
         background: #0d6efd;
-        color: white;
       }
 
-      .btn-download:hover {
-        background: #0b5ed7;
+      .btn-success {
+        background: #198754;
+      }
+
+      .btn-danger {
+        background: #dc3545;
       }
 
       .btn-maps {
-        background: #198754;
-        color: white;
-        text-decoration: none;
-        padding: 6px 10px;
-        border-radius: 4px;
         display: inline-block;
-      }
-
-      .btn-maps:hover {
-        background: #157347;
-      }
-
-      .info {
-        color: #666;
-        margin-top: 10px;
-      }
-
-      .stats {
-        margin-top: 10px;
-        font-weight: bold;
-      }
-
-      .table-wrapper {
-        background: white;
-        border-radius: 10px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-        overflow: hidden;
-      }
-
-      .table-scroll {
-        overflow: auto;
-        max-height: 75vh;
-      }
-
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        white-space: nowrap;
-      }
-
-      thead th {
-        position: sticky;
-        top: 0;
-        background: #0d6efd;
-        color: white;
-        z-index: 2;
-      }
-
-      th,
-      td {
-        padding: 10px;
-        border: 1px solid #ddd;
-        font-size: 13px;
-      }
-
-      tr:nth-child(even) {
-        background: #fafafa;
-      }
-
-      .loading {
-        display: none;
-        margin-top: 10px;
-        color: #0d6efd;
-        font-weight: bold;
-      }
-
-      @media (max-width: 768px) {
-        body {
-          padding: 10px;
-        }
-
-        h1 {
-          font-size: 20px;
-        }
-
-        .btn {
-          width: 100%;
-          margin-top: 10px;
-        }
-
-        th,
-        td {
-          font-size: 12px;
-          padding: 8px;
-        }
-
-        .btn-maps {
-          padding: 5px 8px;
-          font-size: 12px;
-        }
+        padding: 6px 10px;
+        background: #198754;
+        color: #fff;
+        text-decoration: none;
+        border-radius: 4px;
       }
 
       .button-group {
@@ -174,13 +93,45 @@
         flex-wrap: wrap;
       }
 
-      .btn-reset {
-        background: #dc3545;
-        color: white;
+      .table-wrapper {
+        background: #fff;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
       }
 
-      .btn-reset:hover {
-        background: #bb2d3b;
+      .table-scroll {
+        overflow: auto;
+        max-height: 70vh;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        white-space: nowrap;
+      }
+
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        font-size: 13px;
+      }
+
+      thead th {
+        background: #0d6efd;
+        color: #fff;
+        position: sticky;
+        top: 0;
+      }
+
+      .mapping {
+        display: none;
+      }
+
+      .stats {
+        margin-top: 10px;
+        font-weight: bold;
       }
 
       @media (max-width: 768px) {
@@ -188,7 +139,7 @@
           flex-direction: column;
         }
 
-        .button-group .btn {
+        .btn {
           width: 100%;
         }
       }
@@ -196,7 +147,7 @@
   </head>
   <body>
     <div class="container">
-      <h1>📍 UTM Converter</h1>
+      <h1>📍 UTM Converter Dynamic</h1>
 
       <div class="card">
         <div class="form-group">
@@ -213,19 +164,43 @@
           <input type="file" id="excelFile" accept=".xlsx,.xls" />
         </div>
 
-        <div class="button-group">
-          <button class="btn btn-download" onclick="downloadExcel()">⬇ Download Hasil Excel</button>
+        <div id="mappingArea" class="mapping">
+          <h3>Mapping Kolom Excel</h3>
 
-          <button class="btn btn-reset" onclick="resetData()">🔄 Reset</button>
+          <div class="form-group">
+            <label>Kolom Kode</label>
+            <select id="kodeField"></select>
+          </div>
+
+          <div class="form-group">
+            <label>Kolom X (Easting)</label>
+            <select id="xField"></select>
+          </div>
+
+          <div class="form-group">
+            <label>Kolom Y (Northing)</label>
+            <select id="yField"></select>
+          </div>
+
+          <div class="form-group">
+            <label>Kolom Z (Opsional)</label>
+            <select id="zField"></select>
+          </div>
+
+          <button class="btn btn-primary" onclick="prosesData()">Proses Konversi</button>
         </div>
 
-        <div class="loading" id="loading">Memproses data...</div>
+        <br />
 
-        <div class="stats">Jumlah Data : <span id="jumlahData">0</span></div>
+        <div class="button-group">
+          <button class="btn btn-success" onclick="downloadExcel()">Download Excel</button>
 
-        <div class="info">
-          Format Excel :
-          <b>No | Kode | X | Y | Z</b>
+          <button class="btn btn-danger" onclick="resetData()">Reset</button>
+        </div>
+
+        <div class="stats">
+          Jumlah Data :
+          <span id="jumlahData">0</span>
         </div>
       </div>
 
@@ -254,9 +229,55 @@
     </div>
 
     <script>
+      let excelData = [];
       let hasilData = [];
 
-      function decimalToDMS(decimal, type = "lat") {
+      document.getElementById("excelFile").addEventListener("change", function (e) {
+        const file = e.target.files[0];
+
+        if (!file) return;
+
+        const reader = new FileReader();
+
+        reader.onload = function (evt) {
+          const workbook = XLSX.read(evt.target.result, { type: "binary" });
+
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+          excelData = XLSX.utils.sheet_to_json(sheet);
+
+          if (excelData.length === 0) {
+            alert("Data kosong");
+            return;
+          }
+
+          generateMapping(Object.keys(excelData[0]));
+        };
+
+        reader.readAsBinaryString(file);
+      });
+
+      function generateMapping(headers) {
+        document.getElementById("mappingArea").style.display = "block";
+
+        const selects = ["kodeField", "xField", "yField", "zField"];
+
+        selects.forEach((id) => {
+          const select = document.getElementById(id);
+
+          select.innerHTML = "";
+
+          headers.forEach((header) => {
+            select.innerHTML += `
+                <option value="${header}">
+                    ${header}
+                </option>
+            `;
+          });
+        });
+      }
+
+      function decimalToDMS(decimal, type) {
         const abs = Math.abs(decimal);
 
         const degree = Math.floor(abs);
@@ -267,121 +288,98 @@
 
         const second = ((minuteFloat - minute) * 60).toFixed(2);
 
-        let direction = "";
-
-        if (type === "lat") {
-          direction = decimal >= 0 ? "N" : "S";
-        } else {
-          direction = decimal >= 0 ? "E" : "W";
-        }
+        const direction = type === "lat" ? (decimal >= 0 ? "N" : "S") : decimal >= 0 ? "E" : "W";
 
         return `${degree}° ${minute}' ${second}" ${direction}`;
       }
 
-      document.getElementById("excelFile").addEventListener("change", function (e) {
-        const file = e.target.files[0];
-
-        if (!file) return;
-
-        document.getElementById("loading").style.display = "block";
-
-        const reader = new FileReader();
-
-        reader.onload = function (event) {
-          const workbook = XLSX.read(event.target.result, { type: "binary" });
-
-          const sheetName = workbook.SheetNames[0];
-
-          const worksheet = workbook.Sheets[sheetName];
-
-          const data = XLSX.utils.sheet_to_json(worksheet);
-
-          prosesData(data);
-
-          document.getElementById("loading").style.display = "none";
-        };
-
-        reader.readAsBinaryString(file);
-      });
-
-      function prosesData(data) {
+      function prosesData() {
         hasilData = [];
 
         const tbody = document.querySelector("#resultTable tbody");
 
         tbody.innerHTML = "";
 
+        const kodeField = document.getElementById("kodeField").value;
+
+        const xField = document.getElementById("xField").value;
+
+        const yField = document.getElementById("yField").value;
+
+        const zField = document.getElementById("zField").value;
+
         const zone = document.getElementById("zone").value;
 
         const utmProj = `+proj=utm +zone=${zone} +south +datum=WGS84 +units=m +no_defs`;
 
-        let total = 0;
+        let no = 1;
 
-        data.forEach((row) => {
-          const no = row.No ?? row.no ?? "";
+        excelData.forEach((row) => {
+          const kode = row[kodeField] ?? "";
 
-          const kode = row.Kode ?? row.kode ?? "";
+          const x = parseFloat(row[xField]);
 
-          const x = parseFloat(row.X ?? row.x ?? row.Easting ?? row.easting);
+          const y = parseFloat(row[yField]);
 
-          const y = parseFloat(row.Y ?? row.y ?? row.Northing ?? row.northing);
-
-          const z = row.Z ?? row.z ?? "";
+          const z = row[zField] ?? "";
 
           if (isNaN(x) || isNaN(y)) {
             return;
           }
 
-          try {
-            const result = proj4(utmProj, "WGS84", [x, y]);
+          const result = proj4(utmProj, "WGS84", [x, y]);
 
-            const longitude = result[0];
-            const latitude = result[1];
+          const longitude = result[0];
 
-            const latitudeDMS = decimalToDMS(latitude, "lat");
+          const latitude = result[1];
 
-            const longitudeDMS = decimalToDMS(longitude, "lon");
+          const latDMS = decimalToDMS(latitude, "lat");
 
-            const mapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
+          const lonDMS = decimalToDMS(longitude, "lon");
 
-            hasilData.push({
-              No: no,
-              Kode: kode,
-              X: x,
-              Y: y,
-              Z: z,
-              Latitude: latitude.toFixed(8),
-              Longitude: longitude.toFixed(8),
-              Latitude_DMS: latitudeDMS,
-              Longitude_DMS: longitudeDMS,
-            });
+          const mapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
 
-            total++;
+          hasilData.push({
+            No: no,
+            Kode: kode,
+            X: x,
+            Y: y,
+            Z: z,
 
-            tbody.innerHTML += `
-            <tr>
-                <td>${no}</td>
-                <td>${kode}</td>
-                <td>${x}</td>
-                <td>${y}</td>
-                <td>${z}</td>
-                <td>${latitude.toFixed(8)}</td>
-                <td>${longitude.toFixed(8)}</td>
-                <td>${latitudeDMS}</td>
-                <td>${longitudeDMS}</td>
-                <td>
-                    <a href="${mapsUrl}" target="_blank" class="btn-maps">
-                        Maps
-                    </a>
-                </td>
-            </tr>
-            `;
-          } catch (err) {
-            console.log(err);
-          }
+            Latitude: latitude.toFixed(8),
+
+            Longitude: longitude.toFixed(8),
+
+            Latitude_DMS: latDMS,
+
+            Longitude_DMS: lonDMS,
+          });
+
+          tbody.innerHTML += `
+        <tr>
+            <td>${no}</td>
+            <td>${kode}</td>
+            <td>${x}</td>
+            <td>${y}</td>
+            <td>${z}</td>
+            <td>${latitude.toFixed(8)}</td>
+            <td>${longitude.toFixed(8)}</td>
+            <td>${latDMS}</td>
+            <td>${lonDMS}</td>
+            <td>
+                <a href="${mapsUrl}"
+                   target="_blank"
+                   class="btn-maps">
+                   Maps
+                </a>
+            </td>
+        </tr>
+        `;
+
+          no++;
         });
 
-        document.getElementById("jumlahData").innerText = total;
+        document.getElementById("jumlahData").innerText = hasilData.length;
       }
 
       function downloadExcel() {
@@ -391,31 +389,26 @@
           return;
         }
 
-        const worksheet = XLSX.utils.json_to_sheet(hasilData);
+        const ws = XLSX.utils.json_to_sheet(hasilData);
 
-        const workbook = XLSX.utils.book_new();
+        const wb = XLSX.utils.book_new();
 
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Hasil");
+        XLSX.utils.book_append_sheet(wb, ws, "Hasil");
 
-        XLSX.writeFile(workbook, "hasil_konversi_utm.xlsx");
+        XLSX.writeFile(wb, "hasil_konversi_utm.xlsx");
       }
 
       function resetData() {
-        if (!confirm("Reset semua data?")) {
-          return;
-        }
-
+        excelData = [];
         hasilData = [];
 
         document.getElementById("excelFile").value = "";
 
-        document.getElementById("zone").value = "49";
+        document.getElementById("mappingArea").style.display = "none";
 
         document.querySelector("#resultTable tbody").innerHTML = "";
 
         document.getElementById("jumlahData").innerText = "0";
-
-        document.getElementById("loading").style.display = "none";
       }
     </script>
   </body>
